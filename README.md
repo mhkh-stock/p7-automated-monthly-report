@@ -37,7 +37,7 @@ to switch on the monthly 1st-of-month run.
 | `data/raw/sales_SAMPLE.csv` | The 560 SAMPLE lines the workbook is built from |
 | `src/generate_sample_data.py` | Generates the sample CSV (deterministic, seed 42) |
 | `src/build_report.py` | Builds the workbook: Data table, live-formula Summary/Trend, native charts |
-| `src/checks.py` | Data-quality checks as code — 16 checks, all passing |
+| `src/checks.py` | Data-quality checks as code — 17 checks, all passing |
 | `apps_script/monthly_report_automation.gs` | Google Sheets version: "Monthly Report" menu + `buildMonthlyReport()` (rebuilds Summary) + `setupMonthlyTrigger()` (run once for the monthly run) |
 
 ## 3 key findings (from this sample)
@@ -69,9 +69,9 @@ to switch on the monthly 1st-of-month run.
 | Month-on-month growth | +15.82% |
 | Sep orders / average order value | 205 / PKR 13,963 |
 | Sep top category / top product | Furniture PKR 1,291,500 / Office Chair PKR 737,100 |
-| Checks | 16 passing (`python3 src/checks.py`) |
+| Checks | 17 passing (`python3 src/checks.py`) |
 
-Verification: `python3 src/checks.py` (16 checks pass) plus an
+Verification: `python3 src/checks.py` (17 checks pass) plus an
 independent reopen of the workbook — 3 sheets, 561 Data rows
 including the header, live formulas in Summary B5/B7, one chart on
 Summary and one on Monthly Trend.
@@ -95,7 +95,9 @@ Summary and one on Monthly Trend.
 ## Limits
 
 - SAMPLE data only — 3 months (Jul–Sep 2026), one fictional shop;
-  replace the CSV for a real client.
+  replace the CSV for a real client. One month of data only: the
+  report still builds — previous-month revenue is 0 and growth shows
+  "n/a" until a second month arrives.
 - Excel: pasting a new month's lines into Data does not move Summary on
   its own — re-run `src/build_report.py` (see step 6 above).
 - Google Sheets version rebuilds Summary only (KPIs + category chart);

@@ -6,7 +6,8 @@ with no re-typing. Charts are native Excel charts over the summary tables.
 Report month = latest month in the data (Sep 2026 in the sample). NOTE:
 the live formulas are built for the months present at build time (fixed
 row range and month literals) — a new month needs a rebuild via this
-script, it does not move Summary on its own."""
+script, it does not move Summary on its own. A file with only ONE month
+still builds: previous-month revenue is 0 and growth shows "n/a"."""
 import csv
 from pathlib import Path
 from openpyxl import Workbook
@@ -16,7 +17,8 @@ from openpyxl.styles import Font, PatternFill
 BASE = Path(__file__).resolve().parents[1]
 rows = list(csv.DictReader(open(BASE / "data" / "raw" / "sales_SAMPLE.csv")))
 months = sorted({r["date"][:7] for r in rows})
-latest, prev = months[-1], months[-2]
+latest = months[-1]
+prev = months[-2] if len(months) > 1 else None  # one-month files have no previous month
 wb = Workbook()
 ws = wb.active; ws.title = "Data"
 ws.append(["order_id", "date", "product", "category", "qty", "unit_price_pkr", "amount_pkr"])
@@ -30,7 +32,9 @@ for c in ws[1]: c.font = Font(bold=True)
 # Summary sheet: KPIs for latest month, all live formulas over Data
 s = wb.create_sheet("Summary")
 s["A1"] = "Automated Monthly Report — CityMart (SAMPLE)"; s["A1"].font = Font(bold=True, size=14)
-s["A2"] = f"Report month: {latest}  |  Previous month: {prev}  |  To add a new month, paste its lines into Data and re-run src/build_report.py — this sheet is rebuilt from Data."
+s["A2"] = (f"Report month: {latest}  |  Previous month: {prev}  |  To add a new month, paste its lines into Data and re-run src/build_report.py — this sheet is rebuilt from Data."
+            if prev else
+            f"Report month: {latest}  |  Previous month: none (only one month in the data)  |  To add a new month, paste its lines into Data and re-run src/build_report.py — this sheet is rebuilt from Data.")
 s["A4"] = "KPI"; s["B4"] = "Value"; s["C4"] = "How it is calculated (live formula)"
 for c in s[4]: c.font = Font(bold=True)
 # Data rows 2..561; date col B, amount G, order A. Month match via LEFT(B,7)=month text in A col of trend? Use SUMPRODUCT for month filtering.
@@ -39,7 +43,8 @@ def sum_month(month_cell):
 def count_month(month_cell):
     return f'=SUMPRODUCT((LEFT(Data!$B$2:$B${len(rows)+1},7)={month_cell})*1)'
 s["A5"] = "Report-month revenue (PKR)"; s["B5"] = sum_month(f'"{latest}"')
-s["A6"] = "Previous-month revenue (PKR)"; s["B6"] = sum_month(f'"{prev}"')
+# No previous month (one-month file): B6 = 0, so the B7 formula shows "n/a".
+s["A6"] = "Previous-month revenue (PKR)"; s["B6"] = sum_month(f'"{prev}"') if prev else 0
 s["A7"] = "Month-on-month growth"; s["B7"] = "=IF(B6=0,\"n/a\",B5/B6-1)"; s["B7"].number_format = '0.00%'
 s["A8"] = "Report-month orders"; s["B8"] = count_month(f'"{latest}"')
 s["A9"] = "Average order value (PKR)"; s["B9"] = "=IF(B8=0,0,B5/B8)"; s["B9"].number_format = '#,##0'
